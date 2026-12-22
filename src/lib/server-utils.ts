@@ -24,3 +24,10 @@ export async function getUserByEmail(email: User['email']) {
   });
   return user;
 }
+
+export async function getAccountById(id: User['id']) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: { name: true, email: true, tierType: true },
+  });
+}
