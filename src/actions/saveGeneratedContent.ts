@@ -8,6 +8,7 @@ import prisma from '@/lib/prisma';
 
 import type {
   GeneratedContentData,
+  OpenAIModel,
 } from '@/lib/content-types';
 // eslint-disable-next-line no-duplicate-imports
 import type { ContentData, UserStats } from '@prisma/client';
@@ -32,10 +33,10 @@ const ContentTypeToPrismaEnumMap = {
   'ad-copy': 'adCopy',
 } as const;
 
-const ModelMap = {
-  'gpt-3.5-turbo' : OpenAIModelModelType.gpt_3_5_turbo,
-  'gpt-4' : OpenAIModelModelType.gpt_4,
-} as const;
+const ModelMap: Record<OpenAIModel, OpenAIModelModelType> = {
+  'gpt-6.2-sol': OpenAIModelModelType.gpt_6_2_sol,
+  'gpt-6-luna': OpenAIModelModelType.gpt_6_luna,
+};
 
 export async function addNewContentAndUpdateStats(
   contentData: GeneratedContentData

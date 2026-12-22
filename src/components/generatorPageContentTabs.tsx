@@ -29,6 +29,8 @@ import {
   type ContentTone,
   contentTypes,
   contentTones,
+  modelLabels,
+  modelSchema,
   type OpenAIModel,
   TabDataType,
   InputLabelType,
@@ -78,6 +80,8 @@ export default function GeneratorPageContentTabs({
     () => content !== undefined && contentId !== undefined,
     [content, contentId]
   );
+  const savedModel = shouldShowSavedContent ? content?.content?.model : undefined;
+  const modelOptions = savedModel ? [savedModel] : modelSchema.options;
 
   const handleTabDataChange = useCallback(
     (
@@ -128,7 +132,7 @@ export default function GeneratorPageContentTabs({
             contentType: selectedType,
             topic: tabData[selectedType]?.topic,
             tone: tabData[selectedType]?.tone || 'informative',
-            model: tabData[selectedType]?.model || 'gpt-4',
+            model: tabData[selectedType]?.model,
             shouldStream: true,
             ...(tabData[selectedType]?.keywords &&
               tabData[selectedType]?.keywords.length > 0 && {
@@ -139,7 +143,9 @@ export default function GeneratorPageContentTabs({
         });
 
         if (!res.ok) {
-          throw new Error('Failed to fetch content');
+          const body = await res.json().catch(() => null);
+          setError(body?.error || 'Failed to generate content. Please try again.');
+          return;
         }
 
         if (!res.body) {
@@ -288,29 +294,19 @@ export default function GeneratorPageContentTabs({
                               <span className='text-sm text-red-500'>*</span>
                             </Label>
                             <Select
-                              value={
-                                shouldShowSavedContent
-                                  ? content?.content?.model
-                                  : tabData[selectedType]?.model || ''
-                              }
+                              disabled={shouldShowSavedContent}
+                              value={savedModel ?? tabData[selectedType]?.model ?? ''}
                               onValueChange={(value: OpenAIModel) =>
-                                handleTabDataChange(
-                                  value as OpenAIModel,
-                                  selectedType,
-                                  'model'
-                                )
+                                handleTabDataChange(value, selectedType, 'model')
                               }
                             >
-                              <SelectTrigger>
+                              <SelectTrigger id='model'>
                                 <SelectValue placeholder='Select a Model' />
                               </SelectTrigger>
                               <SelectContent>
-                                {['gpt-3.5-turbo', 'gpt-4'].map((name, id) => (
-                                  <SelectItem
-                                    key={`${name}-${id}`}
-                                    value={name}
-                                  >
-                                    {name}
+                                {modelOptions.map((model) => (
+                                  <SelectItem key={model} value={model}>
+                                    {modelLabels[model]}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -341,7 +337,7 @@ export default function GeneratorPageContentTabs({
                         </div>
 
                         {error && (
-                          <p className='text-sm text-red-500'>{error}</p>
+                          <p role='alert' className='text-sm text-red-500'>{error}</p>
                         )}
 
                         <Button

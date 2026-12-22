@@ -9,7 +9,7 @@ import {
   type OpenAIModel,
 } from './content-types';
 
-import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 
 interface GenerateOptions {
   contentType: ContentType;
@@ -20,7 +20,14 @@ interface GenerateOptions {
   shouldStream?: boolean;
 }
 
-export async function* generateContent({
+async function* textChunks(stream: AsyncIterable<ChatCompletionChunk>) {
+  for await (const chunk of stream) {
+    const content = chunk.choices[0]?.delta?.content;
+    if (content) yield content;
+  }
+}
+
+export async function generateContent({
   contentType,
   topic,
   tone,
@@ -47,28 +54,14 @@ export async function* generateContent({
     ] as ChatCompletionMessageParam[],
   };
 
-  try {
-    // Handle stream if requested
-    if (shouldStream) {
-      const stream = await client.chat.completions.create({
-        ...options,
-        stream: true,
-      });
-
-      for await (const chunk of stream) {
-        const content = chunk?.choices[0]?.delta?.content || '';
-        if (content) {
-          yield content; // Stream each chunk
-        }
-      }
-    } else {
-      const completion = await client.chat.completions.create(options);
-      const fullContent = completion?.choices[0]?.message?.content || '';
-      yield fullContent;
-    }
-  } catch (error) {
-    throw error instanceof Error ? error : new Error('Failed to generate content. Please try again.');
+  // Wait for OpenAI to accept the request before the route sends HTTP 200.
+  if (shouldStream) {
+    const stream = await client.chat.completions.create({ ...options, stream: true });
+    return textChunks(stream);
   }
+
+  const completion = await client.chat.completions.create(options);
+  return [completion.choices[0]?.message?.content ?? ''];
 }
 
 function getSystemPrompt(contentType: ContentType, tone: ContentTone): string {

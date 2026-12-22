@@ -5,6 +5,7 @@ import { OpenAIModelModelType } from '@prisma/client';
 import prisma from '@/lib/prisma';
 
 import type {
+  SavedModel,
   UserGeneratedContentById,
   UserGeneratedContentResponse,
   UserStatsAndContentResponse,
@@ -18,10 +19,12 @@ const ContentTypeMap = {
   adCopy: 'ad-copy',
 } as const;
 
-const ModelMap = {
+const ModelMap: Record<OpenAIModelModelType, SavedModel> = {
+  [OpenAIModelModelType.gpt_6_2_sol]: 'gpt-6.2-sol',
+  [OpenAIModelModelType.gpt_6_luna]: 'gpt-6-luna',
   [OpenAIModelModelType.gpt_3_5_turbo]: 'gpt-3.5-turbo',
   [OpenAIModelModelType.gpt_4]: 'gpt-4',
-} as const;
+};
 
 export async function getUserStats(userId: string): Promise<UserStatsResponse> {
   if (!userId || typeof userId !== 'string') {
