@@ -1,5 +1,5 @@
 export async function streamAndCollectContent(
-  contentGenerator: AsyncGenerator<string>,
+  contentGenerator: AsyncIterable<string> | Iterable<string>,
   controller: ReadableStreamDefaultController<Uint8Array>,
   encoder: TextEncoder
 ): Promise<string> {

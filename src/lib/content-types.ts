@@ -94,7 +94,17 @@ export interface ContentTypeConfig {
   maxLength: number;
 }
 
-export type OpenAIModel = 'gpt-3.5-turbo' | 'gpt-4';
+export const modelSchema = z.enum(['gpt-6.2-sol', 'gpt-6-luna']);
+export type OpenAIModel = z.infer<typeof modelSchema>;
+export type SavedModel = OpenAIModel | 'gpt-3.5-turbo' | 'gpt-4';
+
+export const modelLabels: Record<SavedModel, string> = {
+  'gpt-6.2-sol': 'GPT-6.2 Sol',
+  'gpt-6-luna': 'GPT-6 Luna',
+  'gpt-3.5-turbo': 'GPT-3.5 Turbo',
+  'gpt-4': 'GPT-4',
+};
+
 export interface GenerateContentProps {
   contentType: ContentType;
   topic: string;
@@ -159,7 +169,7 @@ export interface UserGeneratedContentById extends ResponseStatus {
     keywords?: string[];
     generatedContent: string;
     createdAt: Date;
-    model: OpenAIModel;
+    model: SavedModel;
   } | null;
 }
 
